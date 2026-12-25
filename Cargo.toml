@@ -1,0 +1,17 @@
+[package]
+name = "tells"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+repository = "https://github.com/Kodylow/tells"
+license = "MIT OR Apache-2.0"
+description = "Points at the phrases professional editors change most in AI drafts, and checks that an edit kept the facts."
+keywords = ["linter", "prose", "writing", "ai", "slop"]
+categories = ["command-line-utilities", "text-processing", "development-tools"]
+include = ["src", "rules.tsv", "skill", "README.md", "LICENSE-*", "tests"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
