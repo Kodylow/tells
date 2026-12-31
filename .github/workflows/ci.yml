@@ -7,7 +7,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install stable 1.88 --profile minimal --component clippy,rustfmt
+      - run: |
+          rustup toolchain install 1.88 --profile minimal &
+          msrv_pid=$!
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          wait "$msrv_pid"
       - run: cargo +stable fmt --check
       - run: cargo +stable clippy --all-targets -- -D warnings
       - run: cargo +stable test --release
