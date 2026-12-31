@@ -166,3 +166,13 @@ fn a_directory_reports_its_prose_files_in_order() {
     let files: Vec<&str> = out.lines().map(|l| &l[..7]).collect();
     assert_eq!(files, (10..60).step_by(2).map(|i| format!("./{i}.md")).collect::<Vec<_>>());
 }
+
+#[test]
+fn repeated_topics_keep_their_own_negation() {
+    let old = "The cache may fail. The cache will not fail.";
+    assert!(verify(old, old).is_empty());
+    assert!(verify(old, "The cache might fail. The cache will not fail.").is_empty());
+    let changes = verify(old, "The cache may not fail. The cache will not fail.");
+    assert_eq!(changes.len(), 1);
+    assert_eq!((changes[0].kind, changes[0].at), (ChangeKind::Negation, 0));
+}
