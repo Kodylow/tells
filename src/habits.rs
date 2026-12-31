@@ -4,12 +4,13 @@ use std::{borrow::Cow, ops::Range, sync::LazyLock};
 
 /// Each is at least 100 times more common in chatbot replies than in human text from before ChatGPT.
 /// `^` starts a sentence.
-const CHATBOT: [&str; 11] = [
+const CHATBOT: [&str; 12] = [
     "as an ai language model",
     "as an ai assistant",
     "as an ai model",
     "as a large language model",
     "^ certainly !",
+    "^ sure ! ^ here",
     "^ sure ! here",
     "^ here's a comprehensive",
     "i hope this email finds you",

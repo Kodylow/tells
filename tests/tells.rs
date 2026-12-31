@@ -176,3 +176,24 @@ fn repeated_topics_keep_their_own_negation() {
     assert_eq!(changes.len(), 1);
     assert_eq!((changes[0].kind, changes[0].at), (ChangeKind::Negation, 0));
 }
+
+#[test]
+fn sure_here_matches_across_the_sentence_boundary() {
+    for phrase in ["Sure! Here", "Sure!Here", "Sure!\nHere"] {
+        let src = format!("{phrase} is the answer.");
+        let found = check(&src);
+        assert_eq!(found.len(), 1, "{src}");
+        assert_eq!((&src[found[0].range.clone()], found[0].changed), (phrase, None));
+    }
+    assert!(check("I'm sure! Here we go.").is_empty());
+}
+
+#[test]
+fn negation_points_to_the_changed_line() {
+    let d = dir("negation");
+    std::fs::write(d.join("old"), "First sentence.\nThe cache will fail.").unwrap();
+    std::fs::write(d.join("new"), "First sentence.\nThe cache will not fail.").unwrap();
+    let out = run(&d, &["verify", "old", "new"], "");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(out.stdout, b"  old:2  negation changed: The cache will fail.\n");
+}

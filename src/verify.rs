@@ -146,7 +146,8 @@ impl<'a> Doc<'a> {
                     if !cur.stems.is_empty() {
                         self.sentences.push(std::mem::take(&mut cur));
                     }
-                    cur = Sentence { at: t.start as usize, ..Sentence::default() };
+                    let Some(first) = self.toks.get(i + 1) else { break };
+                    cur = Sentence { at: first.start as usize, ..Sentence::default() };
                 }
                 Kind::Word => {
                     let padded = format!(" {w} ");
