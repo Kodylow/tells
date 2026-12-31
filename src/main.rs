@@ -95,8 +95,18 @@ fn files(args: &[String]) -> Result<Vec<PathBuf>, String> {
 fn cmd_check(args: &[String]) -> Result<bool, String> {
     let one = |path: &PathBuf| {
         let (src, mut out, mut passed) = (read(path)?, String::new(), true);
+        // Findings arrive in source order. Count each character only once.
+        let (mut previous, mut line, mut col) = (0, 1usize, 1usize);
         for f in check(&src) {
-            let (line, col) = place(&src, f.range.start);
+            for c in src[previous..f.range.start].chars() {
+                if c == '\n' {
+                    line += 1;
+                    col = 1;
+                } else {
+                    col += 1;
+                }
+            }
+            previous = f.range.start;
             let phrase = src[f.range].split_whitespace().collect::<Vec<_>>().join(" ");
             let changed = f.changed.map_or(String::new(), |(n, of)| format!(" (editors changed {n} of {of})"));
             let _ = writeln!(out, "{}:{line}:{col}: \"{phrase}\"{changed} {}", path.display(), f.fix);
