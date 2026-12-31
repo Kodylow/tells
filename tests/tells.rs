@@ -166,3 +166,11 @@ fn a_directory_reports_its_prose_files_in_order() {
     let files: Vec<&str> = out.lines().map(|l| &l[..7]).collect();
     assert_eq!(files, (10..60).step_by(2).map(|i| format!("./{i}.md")).collect::<Vec<_>>());
 }
+
+#[test]
+fn check_tracks_unicode_columns_across_findings_and_blank_lines() {
+    let out = run(&dir("columns"), &["check"], "Été palpable. 🌧 palpable.\r\n\r\n雪 palpable.");
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    let positions: Vec<_> = stdout.lines().map(|line| line.split_once(": ").unwrap().0).collect();
+    assert_eq!(positions, ["-:1:5", "-:1:17", "-:3:3"]);
+}
