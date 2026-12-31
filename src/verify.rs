@@ -146,7 +146,8 @@ impl<'a> Doc<'a> {
                     if !cur.stems.is_empty() {
                         self.sentences.push(std::mem::take(&mut cur));
                     }
-                    cur = Sentence { at: t.start as usize, ..Sentence::default() };
+                    let Some(first) = self.toks.get(i + 1) else { break };
+                    cur = Sentence { at: first.start as usize, ..Sentence::default() };
                 }
                 Kind::Word => {
                     let padded = format!(" {w} ");
@@ -266,18 +267,21 @@ fn swaps(a: &Doc, b: &Doc, out: &mut Vec<Change>) {
 }
 
 fn sentences(a: &Doc, b: &Doc, out: &mut Vec<Change>) {
-    for s in &a.sentences {
+    for (i, s) in a.sentences.iter().enumerate() {
         if s.stems.len() < 2 {
             continue;
         }
-        let shared = |t: &Sentence| s.stems.intersection(&t.stems).count();
-        let Some((j, best)) = b.sentences.iter().enumerate().max_by_key(|(_, t)| (shared(t) * 100 / t.stems.len().max(s.stems.len()), shared(t))) else {
-            return;
+        // On equal topic matches, prefer the sentence closest to the original position.
+        let score = |(j, t): (usize, &Sentence)| {
+            let shared = s.stems.intersection(&t.stems).count();
+            let percent = shared * 100 / t.stems.len().max(s.stems.len());
+            (percent, shared, std::cmp::Reverse(i.abs_diff(j)), j)
         };
-        // Only judge a sentence that is clearly the same one.
-        if shared(best) * 5 < s.stems.len().max(best.stems.len()) * 3 {
+        let Some((percent, _, _, j)) = b.sentences.iter().enumerate().map(score).max() else { return };
+        if percent < 60 {
             continue;
         }
+        let best = &b.sentences[j];
         if s.negated != best.negated {
             out.push(Change { kind: ChangeKind::Negation, what: a.src[s.at..].lines().next().unwrap_or("").chars().take(60).collect(), at: s.at });
         }

@@ -174,3 +174,34 @@ fn check_tracks_unicode_columns_across_findings_and_blank_lines() {
     let positions: Vec<_> = stdout.lines().map(|line| line.split_once(": ").unwrap().0).collect();
     assert_eq!(positions, ["-:1:5", "-:1:17", "-:3:3"]);
 }
+
+#[test]
+fn repeated_topics_keep_their_own_negation() {
+    let old = "The cache may fail. The cache will not fail.";
+    assert!(verify(old, old).is_empty());
+    assert!(verify(old, "The cache might fail. The cache will not fail.").is_empty());
+    let changes = verify(old, "The cache may not fail. The cache will not fail.");
+    assert_eq!(changes.len(), 1);
+    assert_eq!((changes[0].kind, changes[0].at), (ChangeKind::Negation, 0));
+}
+
+#[test]
+fn sure_here_matches_across_the_sentence_boundary() {
+    for phrase in ["Sure! Here", "Sure!Here", "Sure!\nHere"] {
+        let src = format!("{phrase} is the answer.");
+        let found = check(&src);
+        assert_eq!(found.len(), 1, "{src}");
+        assert_eq!((&src[found[0].range.clone()], found[0].changed), (phrase, None));
+    }
+    assert!(check("I'm sure! Here we go.").is_empty());
+}
+
+#[test]
+fn negation_points_to_the_changed_line() {
+    let d = dir("negation");
+    std::fs::write(d.join("old"), "First sentence.\nThe cache will fail.").unwrap();
+    std::fs::write(d.join("new"), "First sentence.\nThe cache will not fail.").unwrap();
+    let out = run(&d, &["verify", "old", "new"], "");
+    assert_eq!(out.status.code(), Some(1));
+    assert_eq!(out.stdout, b"  old:2  negation changed: The cache will fail.\n");
+}
